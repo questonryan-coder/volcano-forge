@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volcano Forge — Banana Arcade</title>
+<link rel="icon" type="image/webp" href="icon.webp">
+<style>
+:root{--gold:#f2b234;--ember:#ff6b35;--lava:#e63946;--stone:#2b2118;--parch:#f7ead1;--ink:#1d1408;--green:#3f7d44}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#170d06;color:var(--parch);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+.wrap{max-width:1020px;margin:0 auto;padding:12px}
+h1{font-size:clamp(28px,6vw,46px);color:var(--gold);text-align:center;letter-spacing:1px;text-shadow:0 2px 0 #7a2d0e}
+.sub{text-align:center;color:#e8cfa0;margin:4px 0 10px;font-size:clamp(14px,3.4vw,17px)}
+.card{background:linear-gradient(180deg,#332416,#241708);border:2px solid #8a6420;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+button,.banana{min-height:52px;min-width:44px;padding:10px 18px;border-radius:10px;border:2px solid #8a6420;background:linear-gradient(180deg,#5a3d16,#3d2708);color:var(--parch);font-family:inherit;font-size:17px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.banana:hover{background:linear-gradient(180deg,#75531f,#4d3310)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.big{font-size:20px;padding:14px 28px;background:linear-gradient(180deg,#c47b1e,#8a4d0e);color:#fff8e7;border-color:var(--gold)}
+.guide{display:flex;gap:12px;align-items:flex-start}
+.guide img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:2px solid var(--gold);flex:none}
+.guide p{font-size:16px;line-height:1.45}
+#hud{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pill{background:#241708;border:1px solid #8a6420;border-radius:999px;padding:8px 14px;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+#objective{width:100%;background:#3d2708;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;font-size:16px}
+canvas{display:block;width:100%;height:auto;background:#1a0f08;border:2px solid #8a6420;border-radius:12px;touch-action:none}
+#touch{display:none;gap:8px;justify-content:space-between;margin-top:10px}
+#touch .cluster{display:flex;gap:8px}
+.tbtn{width:64px;height:64px;font-size:24px;padding:0;border-radius:14px}
+.tbtn.wide{width:auto;padding:0 16px;font-size:16px}
+@media (pointer:coarse){#touch{display:flex}}
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.inv div{background:#241708;border:1px solid #8a6420;border-radius:10px;padding:10px;text-align:center;font-size:16px}
+.recipe{border:1px solid #8a6420;border-radius:10px;padding:10px 12px;margin:8px 0;background:#241708}
+.recipe.done{border-color:var(--green);opacity:.85}
+.recipe h3{color:var(--gold);font-size:18px}
+.recipe p{font-size:15px;line-height:1.4}
+#forgePanel{display:none}
+#heatTrack{position:relative;height:44px;background:linear-gradient(90deg,#31572c 0%,#bc6c25 30%,#f2b234 44%,#f2b234 56%,#bc6c25 70%,#9d0208 100%);border-radius:10px;border:2px solid #000;margin:12px 0;overflow:hidden}
+#heatZone{position:absolute;top:0;bottom:0;left:44%;width:12%;background:rgba(255,255,255,.28);border-left:3px solid #fff;border-right:3px solid #fff}
+#heatNeedle{position:absolute;top:-2px;bottom:-2px;width:6px;background:#fff;border:1px solid #000;left:0}
+.banana-card{text-align:center;border-color:var(--gold)}
+.banana-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.banana{background:linear-gradient(180deg,#f2b234,#c47b1e);color:#241708;font-weight:bold}
+.screen{display:none}
+.screen.on{display:block}
+.center{text-align:center}
+.small{font-size:14px;color:#cdb287}
+#badges span{display:inline-block;background:#3d2708;border:1px solid var(--gold);border-radius:999px;padding:6px 12px;margin:3px;font-size:14px}
+#badges span.off{opacity:.4;border-color:#8a6420}
+a.door{color:var(--gold)}
+#msg{min-height:24px;text-align:center;color:#ffd97a;font-size:16px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🌋 Volcano Forge</h1>
+<p class="sub">New Year Sprint — a crafting mini in the Temple of the Sun world. Gather ore at the volcano's edge, mind the lava, and hammer three temple upgrades true.</p>
+
+<!-- HOME -->
+<div id="home" class="screen on">
+  <div class="card guide">
+    <img src="kong.webp" alt="KONG, your forge guide">
+    <div>
+      <p><strong>KONG, forge guide:</strong> "The volcano gives up four things — Obsidian Shards by the black glass, Iron Ore on the grey scree, Ember Coal near the lava cracks, and one Sun Crystal that only shows after you've gathered a while. Bring me a recipe's worth, stand at the anvil, and strike while the needle rides the gold. Three strikes true for a blade. More for the Bell. Most for the Helm. And smith — lava is not a shortcut. It bites 12 health a second."</p>
+      <p class="small" style="margin-top:8px">Move: WASD / arrow keys / tap-to-walk / on-screen buttons. Forge: walk to the anvil on the right, then press F or the Forge button. Hammer: SPACE or the Hammer button when the needle is in the white gold zone.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="color:var(--gold)">The three commissions</h2>
+    <div id="homeRecipes"></div>
+    <p id="shelfLine" class="small"></p>
+    <p id="bestLine" class="small"></p>
+  </div>
+  <div class="card center">
+    <button id="startBtn" class="big">🔥 Light the Forge</button>
+  </div>
+  <div class="card banana-card">
+    <p>Built by Queston + KONG and kept free on purpose — feed KONG a banana if it made your day.</p>
+    <div class="banana-row">
+      <a class="banana" href="https://paypal.me/queston/3" target="_blank" rel="noopener">🍌 Banana $3</a>
+      <a class="banana" href="https://paypal.me/queston/5" target="_blank" rel="noopener">🍌🍌 Banana Bunch $5</a>
+      <a class="banana" href="https://paypal.me/queston/10" target="_blank" rel="noopener">🍌🍌🍌 Banana Feast $10</a>
+    </div>
+    <p class="small" style="margin-top:10px">Rest after the forge: <a class="door" href="https://auraflowfocus.com" target="_blank" rel="noopener">AuraFlow Focus — sleep &amp; focus worlds</a></p>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div id="hud">
+    <span class="pill" id="hpPill">❤️ HP 100</span>
+    <span class="pill" id="timePill">⏱️ 0:00</span>
+    <span class="pill" id="forgedPill">⚒️ Forged 0 / 3</span>
+    <span class="pill" id="streakPill">✨ Perfect streak 0</span>
+    <button id="muteBtn" style="min-height:44px;padding:6px 14px">🔊 Sound</button>
+    <span id="objective">Objective: gather for the Obsidian Edge — 2 Obsidian Shards, 1 Ember Coal.</span>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div id="touch">
+    <div class="cluster">
+      <button class="tbtn" data-dir="left" aria-label="Move left">◀</button>
+      <button class="tbtn" data-dir="up" aria-label="Move up">▲</button>
+      <button class="tbtn" data-dir="down" aria-label="Move down">▼</button>
+      <button class="tbtn" data-dir="right" aria-label="Move right">▶</button>
+    </div>
+    <div class="cluster">
+      <button class="tbtn wide" id="forgeBtnTouch">⚒️ Forge</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2 style="color:var(--gold);font-size:19px">Satchel</h2>
+    <div class="inv" id="inv" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2 style="color:var(--gold);font-size:19px">Commissions</h2>
+    <div id="recipes"></div>
+    <button id="forgeBtn">⚒️ Forge at the Anvil (F)</button>
+    <span class="small"> — stand on the anvil stones at the right edge of the field first.</span>
+  </div>
+  <div class="card" id="forgePanel">
+    <h2 style="color:var(--gold)" id="forgeTitle">At the anvil</h2>
+    <p id="forgeInfo"></p>
+    <div id="heatTrack"><div id="heatZone"></div><div id="heatNeedle"></div></div>
+    <p class="center"><button id="hammerBtn" class="big">🔨 Hammer! (Space)</button>
+    <button id="leaveForgeBtn">Step back</button></p>
+    <p class="small center" id="strikeLine"></p>
+  </div>
+</div>
+
+<!-- END -->
+<div id="end" class="screen">
+  <div class="card center">
+    <h2 id="endTitle" style="color:var(--gold);font-size:30px"></h2>
+    <p id="endText" style="margin:10px 0;line-height:1.5"></p>
+    <div id="badges"></div>
+    <p style="margin-top:12px"><button id="againBtn" class="big">↻ Forge Again</button>
+    <button id="retryBtn">Retry from last commission</button></p>
+  </div>
+  <div class="card banana-card">
+    <p>Built by Queston + KONG and kept free on purpose — feed KONG a banana if it made your day.</p>
+    <div class="banana-row">
+      <a class="banana" href="https://paypal.me/queston/3" target="_blank" rel="noopener">🍌 Banana $3</a>
+      <a class="banana" href="https://paypal.me/queston/5" target="_blank" rel="noopener">🍌🍌 Banana Bunch $5</a>
+      <a class="banana" href="https://paypal.me/queston/10" target="_blank" rel="noopener">🍌🍌🍌 Banana Feast $10</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* VOLCANO FORGE — New Year Sprint, Sat Dec 26 2026.
+   Gather 4 resources on a lava field, forge 3 named commissions in order.
+   Hammer strikes land true only when the heat needle is in the gold zone. */
+const RECIPES=[
+ {id:"edge",name:"Obsidian Edge",desc:"A black-glass blade for the temple guard. Cool, keen, honest work.",needs:{obsidian:2,coal:1},strikes:3,barSpeed:0.9},
+ {id:"bell",name:"Sun Bell",desc:"Iron and crystal, tuned to ring at dawn over the valley. It must sing, not clang.",needs:{iron:2,crystal:1,coal:1},strikes:4,barSpeed:1.25},
+ {id:"helm",name:"Guardian Helm",desc:"The full commission — obsidian inlay on iron, coal-fired three times. The Stone Ape's keeper wears this.",needs:{obsidian:3,iron:2,crystal:1,coal:2},strikes:5,barSpeed:1.6}
+];
+const RES={
+ obsidian:{name:"Obsidian Shard",icon:"⬛",color:"#3a3a4a"},
+ iron:{name:"Iron Ore",icon:"🪨",color:"#8d8577"},
+ coal:{name:"Ember Coal",icon:"🔥",color:"#ff6b35"},
+ crystal:{name:"Sun Crystal",icon:"🔶",color:"#ffd23f"}
+};
+const BADGES=[
+ {id:"first",name:"First Forge",test:s=>s.forged.length>=1},
+ {id:"streak5",name:"Perfect Smith — 5 true strikes in a row",test:s=>s.bestStreak>=5},
+ {id:"unscathed",name:"Unscathed — a commission with no lava burn",test:s=>s.unscathedForge},
+ {id:"master",name:"Master of the Forge — all 3 commissions",test:s=>s.forged.length>=3},
+ {id:"swift",name:"Speed Smith — full set under 4 minutes",test:s=>s.forged.length>=3&&s.elapsed<=240}
+];
+const SAVE_KEY="volcanoForgeSave", TEMPLE_KEY="templeOfTheSunSave";
+let templeShelf=0;
+try{const t=JSON.parse(localStorage.getItem(TEMPLE_KEY)||"{}");templeShelf=(t.relics||[]).length;}catch(e){}
+let persist={bestTime:null,badges:[]};
+try{Object.assign(persist,JSON.parse(localStorage.getItem(SAVE_KEY)||"{}"));}catch(e){}
+
+const S={mode:"home",hp:100,elapsed:0,inv:{obsidian:0,iron:0,coal:0,crystal:0},
+ forged:[],strikesLanded:0,strikesNeeded:0,cracks:0,streak:0,bestStreak:0,
+ unscathedForge:false,burnedThisCommission:false,needle:0,needleDir:1,forging:false,
+ px:80,py:270,keys:{},nodes:[],spawnT:0,gatheredTotal:0,muted:false,lastTs:0,startedAt:0};
+const LAVAS=[{x:330,y:130,r:52},{x:560,y:400,r:62},{x:700,y:150,r:44},{x:430,y:280,r:34}];
+const ANVIL={x:880,y:270,r:46};
+
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+let AC=null;
+function beep(f,d,type,g){if(S.muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type||"sine";o.frequency.value=f;v.gain.value=g||0.08;o.connect(v);v.connect(AC.destination);o.start();v.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+(d||0.15));o.stop(AC.currentTime+(d||0.15));}catch(e){}}
+const sndPick=()=>{beep(880,0.12,"triangle",0.09);setTimeout(()=>beep(1320,0.14,"triangle",0.07),60)};
+const sndHit=()=>{beep(180,0.2,"square",0.12);setTimeout(()=>beep(2400,0.1,"triangle",0.05),20)};
+const sndPerfect=()=>{beep(1560,0.25,"triangle",0.1);setTimeout(()=>beep(2093,0.3,"triangle",0.08),70)};
+const sndHurt=()=>beep(110,0.2,"sawtooth",0.07);
+const sndWin=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,0.3,"triangle",0.09),i*130));
+
+function cur(){return RECIPES[S.forged.length]||null}
+function hasNeeds(r){return Object.keys(r.needs).every(k=>S.inv[k]>=r.needs[k])}
+function fmtT(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
+function say(m){$("msg").textContent=m}
+
+function renderPanels(){
+ const r=cur();
+ $("inv").innerHTML=Object.keys(RES).map(k=>`<div>${RES[k].icon} ${RES[k].name}<br><strong>${S.inv[k]}</strong>${r&&r.needs[k]?` / needs ${r.needs[k]}`:""}</div>`).join("");
+ const html=RECIPES.map((rc,i)=>{const done=S.forged.includes(rc.id);
+   const needs=Object.keys(rc.needs).map(k=>`${RES[k].icon} ${RES[k].name} ×${rc.needs[k]}`).join(" · ");
+   return `<div class="recipe${done?" done":""}"><h3>${done?"✅":"⚒️"} ${rc.name}</h3><p>${rc.desc}</p><p class="small">${needs} · ${rc.strikes} true strikes</p></div>`}).join("");
+ $("recipes").innerHTML=html;$("homeRecipes").innerHTML=html;
+ $("hpPill").textContent="❤️ HP "+Math.max(0,Math.ceil(S.hp));
+ $("timePill").textContent="⏱️ "+fmtT(S.elapsed);
+ $("forgedPill").textContent="⚒️ Forged "+S.forged.length+" / 3";
+ $("streakPill").textContent="✨ Perfect streak "+S.streak;
+ if(r){const needTxt=Object.keys(r.needs).map(k=>`${r.needs[k]-Math.min(S.inv[k],r.needs[k])>0? (r.needs[k]-S.inv[k])+" more ":""}${RES[k].name}`).join(", ");
+   $("objective").textContent=hasNeeds(r)?`Objective: you carry everything for the ${r.name} — stand at the anvil (right edge) and Forge.`:`Objective: gather for the ${r.name} — still need: ${needTxt}.`;
+ } else $("objective").textContent="Objective complete — the full set is forged.";
+ $("shelfLine").textContent=templeShelf>0?`Your Temple of the Sun shelf carries ${templeShelf} relic(s) from the Friday chapters — the forge keeps the same valley supplied.`:"New to the valley? The Temple of the Sun Friday chapters stock the relic shelf this forge supplies.";
+ $("bestLine").textContent=persist.bestTime?`Your best full-set time: ${fmtT(persist.bestTime)}.`:"No full set forged yet — the first one sets your best time.";
+}
+function spawnNode(force){
+ const kinds=["obsidian","iron","coal","obsidian","iron","coal"];
+ let kind=kinds[Math.floor(Math.random()*kinds.length)];
+ if(S.gatheredTotal>=5&&S.inv.crystal===0&&!S.nodes.some(n=>n.kind==="crystal")&&Math.random()<0.4)kind="crystal";
+ if(force)kind=force;
+ let x,y,tries=0;
+ do{x=40+Math.random()*820;y=50+Math.random()*440;tries++}while(tries<20&&(LAVAS.some(l=>Math.hypot(x-l.x,y-l.y)<l.r+34)||Math.hypot(x-ANVIL.x,y-ANVIL.y)<70));
+ S.nodes.push({kind,x,y,r:20,bob:Math.random()*6});
+}
+function reset(full){
+ S.hp=100;S.elapsed=0;S.strikesLanded=0;S.cracks=0;S.streak=0;S.bestStreak=0;S.forging=false;S.gatheredTotal=0;S.px=80;S.py=270;S.nodes=[];S.burnedThisCommission=false;
+ if(full){S.inv={obsidian:0,iron:0,coal:0,crystal:0};S.forged=[];S.unscathedForge=false}
+ for(let i=0;i<6;i++)spawnNode();
+ $("forgePanel").style.display="none";renderPanels();
+}
+function show(id){["home","game","end"].forEach(s=>$(s).classList.toggle("on",s===id));S.mode=id}
+function startGame(full){reset(full);show("game");say("The forge is lit. Gather for the "+(cur()?cur().name:"")+".");S.startedAt=performance.now();S.lastTs=0;requestAnimationFrame(loop)}
+
+function atAnvil(){return Math.hypot(S.px-ANVIL.x,S.py-ANVIL.y)<ANVIL.r+26}
+function openForge(){
+ const r=cur();if(!r)return;
+ if(!atAnvil()){say("The anvil is the stone circle at the right edge of the field — stand there to forge.");return}
+ if(!hasNeeds(r)){say("Not yet — the "+r.name+" still needs: "+Object.keys(r.needs).filter(k=>S.inv[k]<r.needs[k]).map(k=>RES[k].name+" ×"+(r.needs[k]-S.inv[k])).join(", ")+".");return}
+ S.forging=true;S.strikesLanded=0;S.needle=0;S.needleDir=1;
+ $("forgePanel").style.display="block";
+ $("forgeTitle").textContent="At the anvil — "+r.name;
+ $("forgeInfo").textContent=`Strike when the needle rides the white gold zone. ${r.strikes} true strikes forge it. A strike outside the zone cracks the work — 3 cracks and the piece is scrap (materials lost). Bar speed ×${r.barSpeed}.`;
+ $("strikeLine").textContent="True strikes: 0 / "+r.strikes+" · Cracks: "+S.cracks+" / 3";
+ $("forgePanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function closeForge(){S.forging=false;$("forgePanel").style.display="none"}
+function hammer(){
+ if(!S.forging)return;const r=cur();if(!r)return;
+ const inZone=S.needle>=44&&S.needle<=56;
+ if(inZone){S.strikesLanded++;S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);sndPerfect();say("True strike! The "+r.name+" rings clean.")}
+ else{S.cracks++;S.streak=0;sndHit();say(S.needle<44?"Too cold — the blow glances off.":"Too hot — the blow scorches the edge.")}
+ $("strikeLine").textContent="True strikes: "+S.strikesLanded+" / "+r.strikes+" · Cracks: "+S.cracks+" / 3";
+ if(S.cracks>=3){Object.keys(r.needs).forEach(k=>S.inv[k]-=r.needs[k]);S.cracks=0;closeForge();say("Scrap. The "+r.name+" cracked apart — its materials are lost. Gather again.");renderPanels();return}
+ if(S.strikesLanded>=r.strikes){
+   Object.keys(r.needs).forEach(k=>S.inv[k]-=r.needs[k]);
+   S.forged.push(r.id);if(!S.burnedThisCommission)S.unscathedForge=true;S.burnedThisCommission=false;S.cracks=0;
+   closeForge();sndWin();say("⚒️ Forged: "+r.name+"! "+(cur()?"Next commission: "+cur().name+".":"That is the full set!"));
+   if(!cur())return endGame(true);
+ }
+ renderPanels();
+}
+function endGame(won){
+ closeForge();show("end");
+ const earned=BADGES.filter(b=>b.test(S));
+ earned.forEach(b=>{if(!persist.badges.includes(b.id))persist.badges.push(b.id)});
+ if(won&&(persist.bestTime===null||S.elapsed<persist.bestTime))persist.bestTime=Math.floor(S.elapsed);
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(persist))}catch(e){}
+ $("retryBtn").style.display=won?"none":"inline-flex";
+ $("endTitle").textContent=won?"🏆 Master of the Forge":"🌋 The Forge Claims the Smith";
+ $("endText").textContent=won?`All three commissions forged in ${fmtT(S.elapsed)} — Obsidian Edge, Sun Bell, and Guardian Helm, struck true at one anvil. Best perfect streak: ${S.bestStreak}. The valley goes into the New Year armed, rung-in, and helmed by your work.`:`The lava took the smith at ${fmtT(S.elapsed)} with ${S.forged.length} of 3 commissions forged. What was forged stays forged — retry picks up at the next commission, satchel restocked.`;
+ $("badges").innerHTML=BADGES.map(b=>`<span class="${persist.badges.includes(b.id)?"":"off"}">${persist.badges.includes(b.id)?"🏅":"○"} ${b.name}</span>`).join("");
+ if(won)sndWin();
+}
+function draw(){
+ ctx.clearRect(0,0,960,540);
+ const g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,"#4a2410");g.addColorStop(0.6,"#2e1a0c");g.addColorStop(1,"#1d1007");ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ ctx.fillStyle="#5d3a1a";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(300,0);ctx.lineTo(190,120);ctx.lineTo(0,150);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#6e4520";ctx.beginPath();ctx.moveTo(960,0);ctx.lineTo(700,0);ctx.lineTo(800,110);ctx.lineTo(960,140);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.arc(480,36,17,0,7);ctx.fill();
+ LAVAS.forEach((l,i)=>{const p=1+Math.sin(performance.now()/600+i)*0.04;ctx.fillStyle="#7a1408";ctx.beginPath();ctx.arc(l.x,l.y,l.r*p,0,7);ctx.fill();ctx.fillStyle="#e63946";ctx.beginPath();ctx.arc(l.x,l.y,l.r*0.72*p,0,7);ctx.fill();ctx.fillStyle="#ff9f1c";ctx.beginPath();ctx.arc(l.x,l.y,l.r*0.36*p,0,7);ctx.fill();});
+ ctx.strokeStyle="#8a6420";ctx.lineWidth=3;ctx.beginPath();ctx.arc(ANVIL.x,ANVIL.y,ANVIL.r,0,7);ctx.stroke();
+ ctx.fillStyle="#4a4a55";ctx.fillRect(ANVIL.x-20,ANVIL.y-12,40,24);ctx.fillStyle="#2b2b33";ctx.fillRect(ANVIL.x+8,ANVIL.y-16,18,8);
+ ctx.fillStyle="#f7ead1";ctx.font="13px Georgia";ctx.textAlign="center";ctx.fillText("ANVIL",ANVIL.x,ANVIL.y+44);
+ S.nodes.forEach(n=>{const bob=Math.sin(performance.now()/400+n.bob)*3;ctx.font="30px serif";ctx.textAlign="center";ctx.fillText(RES[n.kind].icon,n.x,n.y+bob);ctx.fillStyle=RES[n.kind].color;ctx.globalAlpha=0.001;ctx.fillRect(n.x-1,n.y-1,2,2);ctx.globalAlpha=1;ctx.fillStyle="#f7ead1";ctx.font="11px Georgia";ctx.fillText(RES[n.kind].name.split(" ")[0],n.x,n.y+26+bob)});
+ ctx.fillStyle="#f2b234";ctx.beginPath();ctx.arc(S.px,S.py,16,0,7);ctx.fill();ctx.fillStyle="#241708";ctx.beginPath();ctx.arc(S.px,S.py-20,8,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.font="18px serif";ctx.fillText("🧑‍🏭",S.px,S.py+6);
+ if(atAnvil()&&cur()&&hasNeeds(cur())){ctx.fillStyle="#ffd97a";ctx.font="bold 15px Georgia";ctx.fillText("Press F to forge the "+cur().name,S.px,S.py-44)}
+}
+function loop(ts){
+ if(S.mode!=="game")return;
+ const dt=Math.min(0.05,(ts-(S.lastTs||ts))/1000);S.lastTs=ts;
+ if(!S.forging){
+   S.elapsed+=dt;
+   let dx=0,dy=0;const sp=210;
+   if(S.keys.left)dx-=sp;if(S.keys.right)dx+=sp;if(S.keys.up)dy-=sp;if(S.keys.down)dy+=sp;
+   if(dx&&dy){dx*=0.707;dy*=0.707}
+   S.px=Math.max(22,Math.min(938,S.px+dx*dt));S.py=Math.max(30,Math.min(518,S.py+dy*dt));
+   const inLava=LAVAS.some(l=>Math.hypot(S.px-l.x,S.py-l.y)<l.r);
+   if(inLava){S.hp-=12*dt;S.burnedThisCommission=true;if(Math.random()<dt*4)sndHurt();if(S.hp<=0){draw();return endGame(false)}}
+   for(let i=S.nodes.length-1;i>=0;i--){const n=S.nodes[i];if(Math.hypot(S.px-n.x,S.py-n.y)<36){S.inv[n.kind]++;S.gatheredTotal++;S.nodes.splice(i,1);sndPick();say("Picked up: "+RES[n.kind].name+". Satchel: "+S.inv[n.kind]+".");spawnNode();renderPanels()}}
+   S.spawnT+=dt;if(S.spawnT>7&&S.nodes.length<8){S.spawnT=0;spawnNode()}
+   if(Math.floor(S.elapsed)!==Math.floor(S.elapsed-dt))renderPanels();
+ } else {
+   const r=cur();const speed=(r?r.barSpeed:1)*62;
+   S.needle+=S.needleDir*speed*dt;if(S.needle>=100){S.needle=100;S.needleDir=-1}if(S.needle<=0){S.needle=0;S.needleDir=1}
+   $("heatNeedle").style.left="calc("+(S.needle)+"% - 3px)";
+ }
+ draw();requestAnimationFrame(loop);
+}
+const KEYMAP={arrowleft:"left",a:"left",arrowright:"right",d:"right",arrowup:"up",w:"up",arrowdown:"down",s:"down"};
+document.addEventListener("keydown",e=>{const k=KEYMAP[e.key.toLowerCase()];if(k){S.keys[k]=true;e.preventDefault()}if(e.key===" "&&S.forging){hammer();e.preventDefault()}if((e.key==="f"||e.key==="F")&&S.mode==="game"&&!S.forging)openForge()});
+document.addEventListener("keyup",e=>{const k=KEYMAP[e.key.toLowerCase()];if(k)S.keys[k]=false});
+cv.addEventListener("pointerdown",e=>{if(S.forging)return;const r=cv.getBoundingClientRect();const tx=(e.clientX-r.left)*960/r.width,ty=(e.clientY-r.top)*540/r.height;S.px=Math.max(22,Math.min(938,tx));S.py=Math.max(30,Math.min(518,ty));});
+document.querySelectorAll(".tbtn[data-dir]").forEach(b=>{const d=b.dataset.dir;const on=e=>{e.preventDefault();S.keys[d]=true};const off=()=>{S.keys[d]=false};b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)});
+$("startBtn").addEventListener("click",()=>startGame(true));
+$("againBtn").addEventListener("click",()=>startGame(true));
+$("retryBtn").addEventListener("click",()=>{const keep={forged:S.forged.slice(),inv:{obsidian:2,iron:2,coal:2,crystal:1},best:S.bestStreak};startGame(false);S.forged=keep.forged;S.inv=keep.inv;S.bestStreak=keep.best;renderPanels();say("Back at the field — forged work kept, satchel restocked for the "+(cur()?cur().name:"")+".")});
+$("forgeBtn").addEventListener("click",openForge);$("forgeBtnTouch").addEventListener("click",openForge);
+$("hammerBtn").addEventListener("click",hammer);
+$("leaveForgeBtn").addEventListener("click",closeForge);
+$("muteBtn").addEventListener("click",()=>{S.muted=!S.muted;$("muteBtn").textContent=S.muted?"🔇 Muted":"🔊 Sound"});
+renderPanels();
+window.__VF={S,RECIPES,RES,cur,hasNeeds,openForge,hammer,startGame,endGame,atAnvil,spawnNode,LAVAS,ANVIL,BADGES,persist};
+</script>
+</body>
+</html>
